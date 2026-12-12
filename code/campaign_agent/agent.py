@@ -44,6 +44,31 @@ TOOLS = [
 ]
 
 
+def flag_uncertainty(plan, evidence, events):
+    """Attach explicit evidence caveats without changing approved allocations."""
+    flags = []
+    metrics = plan['decision_metrics_json']
+    if not metrics or not evidence['deliveries']:
+        flags.append('thin_evidence')
+    if any(metric[part]['status'] in ('pending', 'unavailable', 'partial_window')
+           for metric in metrics for part in ('primary', 'secondary')):
+        flags.append('missing_or_incomplete_measurement')
+    if any(metric['secondary'].get('authorization_basis') == 'fixed_cohort_bound'
+           for metric in metrics):
+        flags.append('bound_authorization_requires_human_review')
+    analyzed = {item['comparison_id'] for item in plan['comparisons_json']
+                if item['status'] == 'analyzed'}
+    expected = {item['comparison_id'] for item in evidence['comparisons']}
+    if expected - analyzed:
+        flags.append('unsupported_comparison')
+    if any(event.get('name') == 'inspect_creative' and 'error' in event['result']
+           for event in events):
+        flags.append('media_inspection_failed')
+    if flags:
+        plan['rationale'] += ' UNCERTAINTY [' + ', '.join(flags) + '].'
+    return flags
+
+
 def run_case(corpus, request, client, max_steps=18, on_progress=None, review_feedback=None):
     evidence = corpus.evidence(request)
     inspected, events, metric_selections, bound_selections = {}, [], {}, {}
@@ -55,7 +80,7 @@ def run_case(corpus, request, client, max_steps=18, on_progress=None, review_fee
     plan, judge, semantic_repairs = None, None, 0
     def checkpoint():
         if on_progress:
-            on_progress({'case_id': request['case_id'], 'status': 'running', 'evidence': evidence,
+            on_progress({'trace_version': 1, 'case_id': request['case_id'], 'status': 'running', 'evidence': evidence,
                          'events': events, 'media_inspections': inspected,
                          'system_prompt': SYSTEM, 'judge_prompt': JUDGE,
                          'prior_review_feedback': review_feedback,
@@ -161,7 +186,7 @@ def run_case(corpus, request, client, max_steps=18, on_progress=None, review_fee
             messages.append({'role': 'user', 'content': 'Independent semantic review found concerns. Revisit the evidence and repair the plan, or explain with citations why the concern is inapplicable: ' + json.dumps(judge)})
             continue
         break
-    trace = {'case_id': request['case_id'], 'evidence': evidence, 'events': events,
+    trace = {'trace_version': 1, 'case_id': request['case_id'], 'evidence': evidence, 'events': events,
              'media_inspections': inspected, 'plan': plan,
              'system_prompt': SYSTEM, 'judge_prompt': JUDGE,
              'prior_review_feedback': review_feedback,
@@ -176,8 +201,14 @@ def run_case(corpus, request, client, max_steps=18, on_progress=None, review_fee
                            'evidence_refs_json': [{'source_id': request['case_id'],
                                                    'detail': 'Request budget held for review.'}],
                            'rationale': f'UNCERTAINTY [{reason}] Spend held for human review.'})
+        trace['uncertainty'].extend(flag_uncertainty(trace['plan'], evidence, events))
+        if any('quote' in str(event.get('result', {})).lower()
+               for event in events if event.get('name') == 'calculate_secondary_bounds'):
+            trace['uncertainty'].append('bound_authorization_requires_human_review')
+            trace['plan']['rationale'] += ' UNCERTAINTY [bound_authorization_requires_human_review].'
         trace['judge'] = {'verdict': 'review', 'reasons': [reason]}
         return trace
+    trace['uncertainty'] = flag_uncertainty(plan, evidence, events)
     trace['judge'] = judge
     trace['model_calls'] = client.calls[start_calls:]
     trace['status'] = 'complete'

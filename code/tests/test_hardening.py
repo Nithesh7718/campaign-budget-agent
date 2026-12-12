@@ -71,3 +71,28 @@ class HardeningTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'HTTP 503'):
                 OpenAI().complete([{'role': 'user', 'content': 'fixture'}])
             self.assertEqual(endpoint.call_count, 8)
+
+    def test_uncertainty_survives_in_reasoning(self):
+        """Surface missing measurements and bound interpretation in the CSV rationale."""
+        from test_evidence import fixture
+        from campaign_agent.agent import flag_uncertainty
+        _, _, evidence, plan = fixture()
+        plan['decision_metrics_json'][0]['secondary'].update(
+            status='pending', authorization_basis='fixed_cohort_bound')
+        flags = flag_uncertainty(plan, evidence, [])
+        self.assertEqual(flags, ['missing_or_incomplete_measurement',
+                                 'bound_authorization_requires_human_review'])
+        self.assertTrue(all(flag in plan['rationale'] for flag in flags))
+
+    def test_remaining_capacity_binds_before_spend_caps(self):
+        """Reject spend above projected capacity even when other caps permit it."""
+        from test_evidence import fixture
+        from campaign_agent.planning import allocate
+        from campaign_agent.validation import validate
+        corpus, request, evidence, plan = fixture()
+        result = allocate(corpus, request, evidence, [{'delivery_ids': ['delivery_test']}])
+        self.assertEqual(result['allocations'][0]['allocation_usd'], 32)
+        plan['allocations_json'][0]['allocation_usd'] = 33
+        plan['unallocated_budget_usd'] = 67
+        self.assertTrue(any('capacity' in error.lower()
+                            for error in validate(corpus, request, evidence, plan)))
