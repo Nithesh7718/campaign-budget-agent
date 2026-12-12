@@ -11,6 +11,7 @@ from pathlib import Path
 
 from campaign_agent.agent import run_case
 from campaign_agent.data import Corpus
+from campaign_agent.inputs import media_paths
 from campaign_agent.model import OpenAI
 from campaign_agent.validation import FIELDS, JSON_FIELDS, validate
 
@@ -33,8 +34,8 @@ def main():
         requests = requests[:args.limit]
     fingerprint = corpus.fingerprint()
     if args.preflight:
-        missing = sorted({p for a in corpus.ads.values() for p in a['media_path'].splitlines()
-                          if p.strip() and not (corpus.root / p).is_file()})
+        missing = sorted({str(p.relative_to(corpus.root)) for a in corpus.ads.values()
+                          for p in media_paths(corpus.root, a['media_path']) if not p.is_file()})
         for request in requests:
             corpus.evidence(request)
         print(json.dumps({'requests': len(requests), 'fingerprint': fingerprint,

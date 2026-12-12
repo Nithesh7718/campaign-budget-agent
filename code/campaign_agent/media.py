@@ -6,6 +6,7 @@ import mimetypes
 import subprocess
 import tempfile
 from pathlib import Path
+from .inputs import media_paths
 
 
 def inspect(corpus, client, ad_id, start_ms=0, end_ms=None):
@@ -15,7 +16,7 @@ def inspect(corpus, client, ad_id, start_ms=0, end_ms=None):
     if not ad['media_path']:
         result['observations'] = 'Text-only creative; inspect the supplied copy and CTA.'
         return result
-    paths = [(corpus.root / name).resolve() for name in ad['media_path'].splitlines() if name.strip()]
+    paths = media_paths(corpus.root, ad['media_path'])
     if not paths or any(not p.is_relative_to(corpus.root) or not p.is_file() for p in paths):
         raise ValueError('Asset path missing or outside dataset')
     result['asset_hashes'] = {str(p.relative_to(corpus.root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}

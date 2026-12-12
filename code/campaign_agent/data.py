@@ -1,5 +1,4 @@
 """Read-only, cutoff-aware evidence tools. No sample answers are consumed."""
-import csv
 import datetime as dt
 import hashlib
 import json
@@ -7,6 +6,7 @@ import re
 import sqlite3
 from collections import defaultdict
 from pathlib import Path
+from .inputs import load_requests
 
 TABLES = ('ads', 'case_scopes', 'delivery_report', 'outcome_reports',
           'secondary_reports', 'ad_limits', 'ab_tests', 'video_segment_metrics')
@@ -46,11 +46,7 @@ class Corpus:
             self.by_delivery[table] = index
 
     def requests(self, name='marketing_requests.csv'):
-        with (self.root / name).open(newline='', encoding='utf-8-sig') as handle:
-            rows = list(csv.DictReader(handle))
-        if len({r['case_id'] for r in rows}) != len(rows):
-            raise ValueError('Duplicate request IDs')
-        return rows
+        return [request.wire for request in load_requests(self.root / name)]
 
     def visible(self, rows, cutoff):
         return [r for r in rows if r.get('reported_on', cutoff) <= cutoff]
