@@ -10,3 +10,5 @@
 ## Offline baseline check
 
 The ten retained cases were 36, 38, 41, 43, 50, 164, 171, 323, 642 and 643. The copied rows stayed outside Git. After input validation, strict schema, and fallback changes, all ten saved proposals passed numeric validation with all eight fields unchanged. After uncertainty annotation, only the rationale changed in cases 642 and 643. The pending measurement and bound-review flags explain these expected differences. No allocation changed in this fixed-proposal check. It omits media-inspection provenance and does not regenerate LLM decisions. The audit ablation now counts fallback rows apart from accepted plans.
+
+The standalone verifier found no implemented-constraint failures in the retained 500 rows. The stricter schema accepts 499 rows and rejects case_64 because its creative reference is an object. The release guide illustrates a string. This is a failure against our new schema, and an official scoring result is unavailable. The retained CSV was untouched.

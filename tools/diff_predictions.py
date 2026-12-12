@@ -24,6 +24,44 @@ def load(path):
         return decoded
 
 
+def allocations_by_placement(row):
+    """Combine repeated amounts by ad and scope so list order has no effect."""
+    amounts = Counter()
+    for item in row['allocations_json']:
+        placement = (item['scope']['scope_id'], item['ad_variant_id'])
+        amounts[placement] += item['allocation_usd']
+    return amounts
+
+
+def explain(old, new, changed):
+    """Describe material field changes from observable old and new values."""
+    explanations = []
+    old_spend = allocations_by_placement(old)
+    new_spend = allocations_by_placement(new)
+    for scope, ad in sorted(old_spend.keys() | new_spend.keys()):
+        if old_spend[scope, ad] != new_spend[scope, ad]:
+            explanations.append(
+                f'{scope} / {ad} spending changed from ${old_spend[scope, ad]:.2f} '
+                f'to ${new_spend[scope, ad]:.2f}.')
+    if old['unallocated_budget_usd'] != new['unallocated_budget_usd']:
+        explanations.append(
+            f'Budget held changed from ${old["unallocated_budget_usd"]:.2f} '
+            f'to ${new["unallocated_budget_usd"]:.2f}.')
+    for key, description in (
+        ('decision_metrics_json', 'Decision metrics or their supporting records changed.'),
+        ('creative_recommendations_json', 'Creative recommendations or their references changed.'),
+        ('comparisons_json', 'Comparison claims, test designs or feasibility details changed.'),
+        ('evidence_refs_json', 'Citations or citation details changed.'),
+    ):
+        if key in changed:
+            explanations.append(description)
+    if new['rationale'].startswith('UNCERTAINTY ['):
+        explanations.append('The new plan reports a fallback and holds all spending for review.')
+    elif old_spend != new_spend:
+        explanations.append('The new rationale gives the model’s stated justification. Causation by a particular code change is unverified.')
+    return explanations
+
+
 def compare(before, after):
     """Collect changed columns and identify allocation decisions needing review."""
     counts = Counter()
@@ -35,17 +73,17 @@ def compare(before, after):
         if not changed:
             continue
         counts.update(changed.keys())
-        decision_changed = any(key in changed for key in ('allocations_json', 'unallocated_budget_usd'))
-        known_fallback = new['rationale'].startswith('UNCERTAINTY [')
+        decision_changed = (allocations_by_placement(old) != allocations_by_placement(new)
+                            or old['unallocated_budget_usd'] != new['unallocated_budget_usd'])
         cases[case] = {
             'changed_fields': changed,
             'allocation_or_remainder_changed': decision_changed,
-            'explanation': ('The new plan reports a fallback and holds spending for review.'
-                            if known_fallback else
-                            'The new recommendation cites the rationale below. Attribution to a specific code change is unverified.'),
+            'explanations': explain(old, new, changed),
+            'old_rationale': old['rationale'],
             'new_rationale': new['rationale'],
         }
     return {'field_counts': dict(counts), 'changed_cases': len(cases),
+            'allocation_or_remainder_changes': sum(row['allocation_or_remainder_changed'] for row in cases.values()),
             'only_before': sorted(before.keys() - after.keys()),
             'only_after': sorted(after.keys() - before.keys()), 'cases': cases}
 
