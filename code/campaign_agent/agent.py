@@ -136,6 +136,7 @@ def run_case(corpus, request, client, max_steps=18, on_progress=None, review_fee
                 errors = validate(corpus, request, evidence, candidate, inspected)
             except (ValueError, TypeError) as exc:
                 errors = ['Return a single JSON object: ' + str(exc)]
+        events.append({'kind': 'verifier_result', 'errors': errors})
         if errors:
             messages.append({'role': 'user', 'content': 'Repair the plan. Independent validation errors: ' + json.dumps(errors)})
             events.append({'kind': 'validation', 'errors': errors})
@@ -146,7 +147,12 @@ def run_case(corpus, request, client, max_steps=18, on_progress=None, review_fee
                 'media_inspections': inspected, 'tool_events': [e for e in events if e['kind'] == 'tool' and e['name'] not in ('validate_plan', 'finalize_plan')],
                 'final_numeric_validation': 'passed; prior invalid drafts were repaired'}, ensure_ascii=False)}],
             model=client.judge_model, json_mode=True, purpose='judge')
-        judge = json.loads(judge_message['content'])
+        try:
+            judge = json.loads(judge_message['content'] or '')
+            if not isinstance(judge, dict) or judge.get('verdict') not in ('pass', 'fail', 'review'):
+                raise ValueError('Unexpected reviewer verdict')
+        except (ValueError, TypeError):
+            judge = {'verdict': 'review', 'reasons': ['Invalid reviewer output']}
         plan = candidate
         events.append({'kind': 'semantic_review', 'result': judge})
         checkpoint()
@@ -160,8 +166,17 @@ def run_case(corpus, request, client, max_steps=18, on_progress=None, review_fee
              'system_prompt': SYSTEM, 'judge_prompt': JUDGE,
              'prior_review_feedback': review_feedback,
              'model_calls': client.calls[start_calls:]}
-    if plan is None:
-        trace['status'] = 'failed'
+    if plan is None or judge.get('verdict') != 'pass':
+        reason = ('invalid_model_plan' if plan is None else 'review_unresolved')
+        trace.update(status='fallback', uncertainty=[reason],
+                     plan={'case_id': request['case_id'], 'allocations_json': [],
+                           'unallocated_budget_usd': float(request['budget_usd']),
+                           'decision_metrics_json': [], 'creative_recommendations_json': [],
+                           'comparisons_json': [],
+                           'evidence_refs_json': [{'source_id': request['case_id'],
+                                                   'detail': 'Request budget held for review.'}],
+                           'rationale': f'UNCERTAINTY [{reason}] Spend held for human review.'})
+        trace['judge'] = {'verdict': 'review', 'reasons': [reason]}
         return trace
     trace['judge'] = judge
     trace['model_calls'] = client.calls[start_calls:]

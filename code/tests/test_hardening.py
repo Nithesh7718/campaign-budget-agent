@@ -33,3 +33,41 @@ class HardeningTests(unittest.TestCase):
         plan['decision_metrics_json'][0]['primary']['status'] = 'certain'
         plan['allocations_json'][0]['allocation_usd'] = True
         self.assertEqual(len(check_plan(plan)), 2)
+
+    def test_invalid_plan_exhaustion_holds_budget(self):
+        """Keep a failed draft visible and preserve the entire budget."""
+        from test_evidence import fixture
+        from campaign_agent.agent import run_case
+        corpus, request, evidence, _ = fixture()
+        corpus.evidence = lambda request: evidence
+
+        class Stub:
+            calls = []
+
+            def complete(self, *args, **kwargs):
+                """Return an invalid proposal on every attempt."""
+                return {'role': 'assistant', 'content': '{}'}
+
+        trace = run_case(corpus, request, Stub(), max_steps=2)
+        self.assertEqual(trace['status'], 'fallback')
+        self.assertEqual(trace['plan']['allocations_json'], [])
+        self.assertEqual(trace['plan']['unallocated_budget_usd'], 100)
+        self.assertIn('invalid_model_plan', trace['plan']['rationale'])
+        self.assertEqual(sum(e['kind']=='verifier_result' for e in trace['events']), 2)
+
+    def test_transport_backoff_is_bounded(self):
+        """Check the retry schedule when transient HTTP failures persist."""
+        import io
+        from unittest.mock import patch
+        from urllib.error import HTTPError
+        from campaign_agent.model import OpenAI
+        failure = HTTPError('https://example.invalid', 503, 'unavailable', {},
+                            io.BytesIO(b'{}'))
+        with patch.dict('os.environ', {'OPENAI_API_KEY': 'offline-fixture'}), \
+             patch('urllib.request.urlopen', side_effect=failure) as endpoint, \
+             patch('campaign_agent.model.RateLimiter.acquire'), \
+             patch('campaign_agent.model.time.sleep') as sleep, \
+             patch('campaign_agent.model.time.monotonic', side_effect=range(0, 1000, 60)):
+            with self.assertRaisesRegex(RuntimeError, 'HTTP 503'):
+                OpenAI().complete([{'role': 'user', 'content': 'fixture'}])
+            self.assertEqual(endpoint.call_count, 8)

@@ -125,7 +125,8 @@ class OpenAI:
             route = '/chat/completions'
         body = json.dumps(payload).encode()
         estimated_tokens = estimate_tokens(messages, tools, output_budget)
-        for attempt in range(8):
+        max_attempts = 8
+        for attempt in range(max_attempts):
             RateLimiter.acquire(selected, estimated_tokens)
             request = urllib.request.Request(self.base + route, data=body,
                 headers={'Authorization': 'Bearer ' + self.key, 'Content-Type': 'application/json'})
@@ -142,7 +143,7 @@ class OpenAI:
                     error = json.load(exc).get('error', {})
                 except (ValueError, AttributeError):
                     error = {}
-                if exc.code not in (429, 500, 502, 503, 504) or attempt == 7:
+                if exc.code not in (429, 500, 502, 503, 504) or attempt == max_attempts - 1:
                     # Report only bounded error categories, never provider messages
                     # that can echo credentials or request text.
                     category = None
@@ -159,17 +160,17 @@ class OpenAI:
                     raise RuntimeError(f'Model endpoint returned HTTP {exc.code}{suffix}; check provider configuration.') from None
                 try:
                     retry = re.search(r'try again in ([\d.]+)(ms|s|m)', error.get('message', ''), re.I)
-                    suggested = float(retry[1]) * {'ms': .001, 's': 1, 'm': 60}[retry[2]] if retry else 30
+                    suggested = float(retry[1]) * {'ms': .001, 's': 1, 'm': 60}[retry[2].lower()] if retry else min(2 ** attempt, 30)
                     delay = max(1, float(exc.headers.get('retry-after', suggested)))
                 except ValueError:
-                    delay = 30
+                    delay = min(2 ** attempt, 30)
                 if exc.code == 429:
                     RateLimiter.pause(selected, delay)
                 until = time.monotonic() + max(0, delay)
                 while time.monotonic() < until:
                     time.sleep(min(30, max(0, until-time.monotonic())))
             except (TimeoutError, urllib.error.URLError):
-                if attempt == 7:
+                if attempt == max_attempts - 1:
                     raise RuntimeError('Model endpoint unavailable after eight attempts.') from None
                 time.sleep(min(2 ** attempt, 30))
         if responses_api:

@@ -42,11 +42,16 @@ def main():
                           'missing_media': missing, 'openai_key_configured': bool(os.getenv('OPENAI_API_KEY'))}, indent=2))
         return 1 if missing else 0
     # Fail before creating partial predictions if credentials are unavailable.
-    OpenAI()
+    try:
+        OpenAI()
+    except RuntimeError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
     traces = Path(args.traces)
     traces.mkdir(parents=True, exist_ok=True)
     results = {}
     failures = []
+    fallbacks = []
 
     def process(request):
         path = traces / (request['case_id'] + '.json')
@@ -85,7 +90,9 @@ def main():
             trace = future.result()
             if trace['status'] == 'complete':
                 results[trace['case_id']] = trace['plan']
-                print(f"{len(results)}/{len(requests)} {trace['case_id']} judge={trace['judge'].get('verdict')}", flush=True)
+            elif trace['status'] == 'fallback':
+                results[trace['case_id']] = trace['plan']
+                fallbacks.append(trace['case_id'])
             else:
                 failures.append(trace['case_id'])
                 print('FAILED ' + trace['case_id'] + ': ' + trace.get('error', 'tool budget exhausted'), file=sys.stderr, flush=True)
@@ -106,6 +113,9 @@ def main():
             writer.writerow(row)
     temp.replace(output)
     print(f'Wrote {len(results)} plans to {output}')
+    if fallbacks:
+        print(f'Human review required for {len(fallbacks)} fallback rows.', file=sys.stderr)
+        return 1
     return 0
 
 
