@@ -29,3 +29,5 @@ Nothing has been uploaded to HackerRank. Obtain the genuine completed-session ex
 The current source ZIP is built with `git archive` for review. The historical submission bundle includes the scored traces and evaluation reports required by the challenge. The development log records prompts, development summaries, tool outcomes and packaging status. A genuine raw hosted-chat export is still missing.
 
 The fresh source archive is for code review. Its separate generated run has three flagged fallback rows that need resolution before submission. The genuine raw hosted-chat export remains missing.
+
+The [regeneration note](REGENERATION_NOTE.md) identifies the generation commit, records the three retained fallbacks, and quotes the fixed-cohort evidence for human review. The local transport bundle keeps the exact-generation source and scored traces in separate archives.
