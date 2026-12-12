@@ -1,16 +1,9 @@
 """Independent structural and numeric checks, separate from generation."""
-import math
 from collections import defaultdict
 from .planning import test_feasibility, project_value
 from .bounds import apply_bounds
 
-FIELDS = ['case_id', 'allocations_json', 'unallocated_budget_usd', 'decision_metrics_json',
-          'creative_recommendations_json', 'comparisons_json', 'evidence_refs_json', 'rationale']
-JSON_FIELDS = [x for x in FIELDS if x.endswith('_json')]
-
-
-def number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+from .schema import FIELDS, JSON_FIELDS, check_plan, number
 
 
 def close(a, b):
@@ -30,15 +23,7 @@ def source_ids(evidence):
 
 
 def validate(corpus, request, evidence, plan, inspected=None):
-    errors = []
-    if not isinstance(plan, dict):
-        return ['Plan must be an object']
-    for field in FIELDS:
-        if field not in plan:
-            errors.append('Missing field: ' + field)
-    for field in JSON_FIELDS:
-        if not isinstance(plan.get(field), list) or any(not isinstance(x, dict) for x in plan.get(field, [])):
-            errors.append(field + ' must be an array of objects')
+    errors = check_plan(plan)
     if errors:
         return errors
     if plan['case_id'] != request['case_id']:

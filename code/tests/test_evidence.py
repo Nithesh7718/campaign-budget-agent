@@ -179,9 +179,9 @@ class EvidenceTests(unittest.TestCase):
         c,r,e,p = fixture()
         p['decision_metrics_json'][0]['primary']['value'] = 1
         p['unallocated_budget_usd'] = float('nan')
-        errors = validate(c,r,e,p)
-        self.assertTrue(any('primary value' in x for x in errors))
-        self.assertTrue(any('Budget' in x for x in errors))
+        self.assertTrue(any('Budget' in x for x in validate(c,r,e,p)))
+        p['unallocated_budget_usd'] = 68
+        self.assertTrue(any('primary value' in x for x in validate(c,r,e,p)))
 
     def test_optimizer_respects_capacity_and_pending_guardrail(self):
         c,r,e,_ = fixture()

@@ -23,3 +23,13 @@ class HardeningTests(unittest.TestCase):
         self.assertIsNone(amount('', 'optional', True))
         with self.assertRaises(ValueError):
             media_paths(Path.cwd(), '../outside.jpg')
+
+    def test_schema_rejects_invalid_labels_and_types(self):
+        """Route invalid model fields to repair before semantic validation."""
+        from test_evidence import fixture
+        from campaign_agent.schema import check_plan
+        _, _, _, plan = fixture()
+        self.assertEqual(check_plan(plan), [])
+        plan['decision_metrics_json'][0]['primary']['status'] = 'certain'
+        plan['allocations_json'][0]['allocation_usd'] = True
+        self.assertEqual(len(check_plan(plan)), 2)
