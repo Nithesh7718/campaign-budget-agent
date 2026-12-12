@@ -27,3 +27,5 @@ The work log records ZIP integrity checks, 500 scored traces in `code.zip`, and 
 Nothing has been uploaded to HackerRank. Obtain the genuine completed-session export and refresh the transcript before considering submission. Cost figures cover final retained traces only and are not a billing statement; see [full run and cost](06_PHASE_FULL_RUN_AND_COST.md).
 
 The current source ZIP is built with `git archive` for review. The historical submission bundle includes the scored traces and evaluation reports required by the challenge. The development log records prompts, development summaries, tool outcomes and packaging status. A genuine raw hosted-chat export is still missing.
+
+The fresh source archive is for code review. Its separate generated run has three flagged fallback rows that need resolution before submission. The genuine raw hosted-chat export remains missing.

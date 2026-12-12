@@ -12,3 +12,22 @@
 The ten retained cases were 36, 38, 41, 43, 50, 164, 171, 323, 642 and 643. The copied rows stayed outside Git. After input validation, strict schema, and fallback changes, all ten saved proposals passed numeric validation with all eight fields unchanged. After uncertainty annotation, only the rationale changed in cases 642 and 643. The pending measurement and bound-review flags explain these expected differences. No allocation changed in this fixed-proposal check. It omits media-inspection provenance and does not regenerate LLM decisions. The audit ablation now counts fallback rows apart from accepted plans.
 
 The standalone verifier found no implemented-constraint failures in the retained 500 rows. The stricter schema accepts 499 rows and rejects case_64 because its creative reference is an object. The release guide illustrates a string. This is a failure against our new schema, and an official scoring result is unavailable. The retained CSV was untouched.
+
+## Authorized run and verification
+
+The one fresh run used the runtime at `57ed405` before documentation and test-only follow-ups. Its output, reports, traces and comparisons are local workspace artifacts. The retained CSV and original traces are separate. The hardened run produced 500 rows. All 500 satisfy the new schema and the standalone verifier found zero violations in its implemented checks. The internal evaluator passed 497. It failed cases 268 and 456 after invalid plan exhaustion and case 619 after unresolved review. All three held the entire request budget. The standalone numeric pass does not qualify those fallbacks as complete submission rows.
+
+Across the old and new outputs, 29 requests changed placement spending or budget held. The three fallbacks account for three of these. The other 26 involve changed model recommendations, including different placements, holds over unclear placement readiness or pending evidence, and different interpretations of how prior spend relates to an approved cap. The local per-case report records both rationales and all amount changes. Free-text authority and placement judgment remain review items. The diff cannot establish that hardening caused a particular change to a model decision.
+
+| Column | Rows with changed values |
+|---|---:|
+| case_id | 0 |
+| allocations_json | 30 |
+| unallocated_budget_usd | 24 |
+| decision_metrics_json | 377 |
+| creative_recommendations_json | 223 |
+| comparisons_json | 183 |
+| evidence_refs_json | 500 |
+| rationale | 500 |
+
+The allocation column count includes list ordering. Material spending changes use amounts summed by placement. The recorded run used 2,572 successful model calls and 24,814,449 tokens, with an estimated cost of $39.982433 from retained-trace usage. Provider retries that produced no usage record are outside those figures.

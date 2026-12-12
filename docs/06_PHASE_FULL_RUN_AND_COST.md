@@ -26,4 +26,4 @@ The [evaluation report](https://github.com/Nithesh7718/campaign-budget-agent/blo
 
 The [usage report](https://github.com/Nithesh7718/campaign-budget-agent/blob/34537cd/code/evaluation/usage_report.md) records 2,456 model calls, 21,061,505 tokens and an estimated $37.002992, about $0.074 per request. This covers final retained traces only, excludes superseded development attempts and API probes, ignores cached-token discounts and is not an account billing statement. Current pricing may differ.
 
-The retained `output.csv` predates this hardening pass. The archived Python package is byte-for-byte identical to the files at `34537cd`. The fresh authorized run uses a separate output directory.
+The retained `output.csv` predates this hardening pass. The archived Python package is byte-for-byte identical to the files at `34537cd`. The fresh authorized run produced a separate 500-row CSV. It had 497 internal passes and three flagged holds, with 29 material spending differences. See the [hardening results](CHANGELOG_HARDENING.md#authorized-run-and-verification).
