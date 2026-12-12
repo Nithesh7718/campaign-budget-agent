@@ -33,6 +33,21 @@ class HardeningTests(unittest.TestCase):
         plan['allocations_json'][0]['allocation_usd'] = True
         self.assertEqual(len(check_plan(plan)), 2)
 
+    def test_creative_reference_accepts_legacy_object(self):
+        """Accept the retained object-shaped reference without weakening required content."""
+        from test_evidence import fixture
+        from campaign_agent.schema import check_plan
+        _, _, _, plan = fixture()
+        plan['creative_recommendations_json'] = [{
+            'ad_variant_id': None,
+            'element': 'opening frame',
+            'proposed_change': 'Keep the product visible',
+            'reference': {'timestamp': '00:03-00:04', 'detail': 'Product close-up'},
+        }]
+        self.assertEqual(check_plan(plan), [])
+        plan['creative_recommendations_json'][0]['reference'] = {}
+        self.assertIn('Invalid creative text or reference field', check_plan(plan))
+
     def test_invalid_plan_exhaustion_holds_budget(self):
         """Keep a failed draft visible and preserve the entire budget."""
         from test_evidence import fixture

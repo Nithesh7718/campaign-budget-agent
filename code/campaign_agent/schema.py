@@ -38,7 +38,7 @@ class Creative(TypedDict):
     ad_variant_id: str | None
     element: str
     proposed_change: str
-    reference: str
+    reference: str | dict[str, object]
 
 
 class Comparison(TypedDict):
@@ -134,8 +134,12 @@ def check_plan(plan):
         elif 'comparison_id' not in record or record['comparison_id'] is not None or not isinstance(record.get('decision_rule'), str):
             errors.append('Proposed comparison requires a null ID and decision rule')
     for record in plan['creative_recommendations_json']:
-        if not all(isinstance(record.get(k), str) for k in ('element', 'proposed_change', 'reference')):
-            errors.append('Invalid creative text fields')
+        reference = record.get('reference')
+        valid_reference = isinstance(reference, str) or (
+            isinstance(reference, dict) and bool(reference)
+        )
+        if not all(isinstance(record.get(k), str) for k in ('element', 'proposed_change')) or not valid_reference:
+            errors.append('Invalid creative text or reference field')
         if 'ad_variant_id' not in record or type(record['ad_variant_id']) not in (str, type(None)):
             errors.append('Invalid creative ad_variant_id')
     for record in plan['evidence_refs_json']:

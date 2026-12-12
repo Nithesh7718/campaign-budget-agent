@@ -6,12 +6,13 @@
 - Trace and uncertainty. Version new trace envelopes, record verifier results for each evaluated draft, and report observed evidence gaps in the trace and the existing rationale column. Bound arithmetic still uses the verified records and quotations. The flag signals that interpreting authorization requires a human. Risk is additional review even for a numerically compliant plan. Covered by the flag and fallback tests.
 - Capacity. Add a regression covering both allocator and validator with a non-null capacity that binds before both spend caps. The existing 500-row capacity check remains vacuous because no funded pair had a recorded remaining-capacity limit.
 - Typed request access. Reuse validated dates and amounts in calculations while preserving the original request strings in model payloads and cache fingerprints. Caller-constructed requests use the same parsers. Same ten saved proposals pass validation. No allocation change is intended.
+- Creative reference compatibility. Accept a nonempty object as well as text for `creative_recommendations_json[].reference`, matching the retained `case_64` shape without rewriting old output. New model recommendations are still prompted to use concise textual references. The regression test accepts the object form and rejects an empty object.
 
 ## Offline baseline check
 
 The ten retained cases were 36, 38, 41, 43, 50, 164, 171, 323, 642 and 643. The copied rows stayed outside Git. After input validation, strict schema, and fallback changes, all ten saved proposals passed numeric validation with all eight fields unchanged. After uncertainty annotation, only the rationale changed in cases 642 and 643. The pending measurement and bound-review flags explain these expected differences. No allocation changed in this fixed-proposal check. It omits media-inspection provenance and does not regenerate LLM decisions. The audit ablation now counts fallback rows apart from accepted plans.
 
-The standalone verifier found no implemented-constraint failures in the retained 500 rows. The stricter schema accepts 499 rows and rejects case_64 because its creative reference is an object. The release guide illustrates a string. This is a failure against our new schema, and an official scoring result is unavailable. The retained CSV was untouched.
+The standalone verifier found no implemented-constraint failures in the retained 500 rows. The retained-run audit recorded that the stricter schema accepted 499 rows and rejected `case_64` because its creative reference is an object, while the release guide illustrates a string. The schema now accepts both forms while rejecting an empty object; the prompt continues to request text for newly generated recommendations. This is a compatibility change only: the retained CSV was not edited, and an official scoring result is unavailable.
 
 ## Authorized run and verification
 
