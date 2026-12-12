@@ -31,10 +31,12 @@ def main():
     with args.output.open(newline='') as f: rows={r['case_id']:r for r in csv.DictReader(f)}
     for content in ('{}',''):
         produced=0
+        fallbacks=0
         for request in requests[:10]:
             trace=run_case(corpus,request,Stub(content),max_steps=2)
-            produced+=trace['plan'] is not None
-        print('stub',repr(content),'requests',10,'plans',produced,'comparable_output_fields',produced*8)
+            produced += trace['status'] == 'complete'
+            fallbacks += trace['status'] == 'fallback'
+        print('stub',repr(content),'requests',10,'accepted_plans',produced,'fallbacks',fallbacks,'comparable_output_fields',produced*8)
     count=0
     for request in requests:
         row=rows[request['case_id']]; allocations=json.loads(row['allocations_json']); metrics=json.loads(row['decision_metrics_json'])
