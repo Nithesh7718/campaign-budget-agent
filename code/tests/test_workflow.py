@@ -12,7 +12,6 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from campaign_agent.agent import run_case
 from campaign_agent.data import Corpus
-from campaign_agent.validation import validate
 
 DATA = Path(__file__).resolve().parents[2] / 'dataset'
 
@@ -88,6 +87,26 @@ class WorkflowTests(unittest.TestCase):
             output.write_text(output.read_text().replace('OFFLINE MOCK:', 'TAMPERED MOCK:'))
             with patch.object(sys, 'argv', argv2), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(evaluator.main(), 1)
+
+            class InvalidModel(FakeOpenAI):
+                def complete(self, messages, **kwargs):
+                    """Simulate a model that never returns a valid plan."""
+                    return {'role': 'assistant', 'content': '{}'}
+
+            error_stream = io.StringIO()
+            with patch.object(entry, 'OpenAI', InvalidModel), patch.object(sys, 'argv', argv), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(error_stream):
+                self.assertEqual(entry.main(), 1)
+            self.assertIn('Human review required', error_stream.getvalue())
+            with output.open(newline='') as handle:
+                fallback = next(csv.DictReader(handle))
+            self.assertEqual(json.loads(fallback['allocations_json']), [])
+            self.assertEqual(float(fallback['unallocated_budget_usd']), float(request['budget_usd']))
+            self.assertIn('invalid_model_plan', fallback['rationale'])
+            self.assertEqual(json.loads(trace_path.read_text())['status'], 'fallback')
+            with patch.object(sys, 'argv', argv2), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(evaluator.main(), 1)
+            self.assertIn('0 / 1 passed', (reports/'evaluation.md').read_text())
 
 
 if __name__ == '__main__':

@@ -1,5 +1,4 @@
 """Exercise the input and model boundaries without network access."""
-import csv
 import sys
 import unittest
 from pathlib import Path
@@ -63,14 +62,22 @@ class HardeningTests(unittest.TestCase):
         from campaign_agent.model import OpenAI
         failure = HTTPError('https://example.invalid', 503, 'unavailable', {},
                             io.BytesIO(b'{}'))
+        clock = [0.0]
+
+        def advance(seconds):
+            """Advance an offline clock without sleeping."""
+            clock[0] += seconds
+
         with patch.dict('os.environ', {'OPENAI_API_KEY': 'offline-fixture'}), \
              patch('urllib.request.urlopen', side_effect=failure) as endpoint, \
              patch('campaign_agent.model.RateLimiter.acquire'), \
-             patch('campaign_agent.model.time.sleep') as sleep, \
-             patch('campaign_agent.model.time.monotonic', side_effect=range(0, 1000, 60)):
+             patch('campaign_agent.model.time.sleep', side_effect=advance) as sleep, \
+             patch('campaign_agent.model.time.monotonic', side_effect=lambda: clock[0]):
             with self.assertRaisesRegex(RuntimeError, 'HTTP 503'):
                 OpenAI().complete([{'role': 'user', 'content': 'fixture'}])
             self.assertEqual(endpoint.call_count, 8)
+            self.assertEqual([call.args[0] for call in sleep.call_args_list],
+                             [1, 2, 4, 8, 16, 30, 30])
 
     def test_uncertainty_survives_in_reasoning(self):
         """Surface missing measurements and bound interpretation in the CSV rationale."""
