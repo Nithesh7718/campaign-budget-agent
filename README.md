@@ -2,6 +2,20 @@
 
 An OpenAI-powered agent recommends campaign allocations from cutoff-filtered evidence and creative media. A separate evaluator checks the output and traces. See [architecture](docs/ARCHITECTURE.md), [safeguards](docs/SAFEGUARDS.md), [evaluation](docs/EVALUATION.md), and [Pair migration](docs/MIGRATION_TO_PAIR.md).
 
+## Documentation map
+
+The phase pages were written retrospectively; they are not contemporaneous planning documents.
+
+- [00 Overview](docs/00_OVERVIEW.md)
+- [01 Data and tools](docs/01_PHASE_DATA_AND_TOOLS.md)
+- [02 Agent decisioning](docs/02_PHASE_AGENT_DECISIONING.md)
+- [03 Safeguards](docs/03_PHASE_SAFEGUARDS.md)
+- [04 Evaluation](docs/04_PHASE_EVALUATION.md)
+- [05 Hardening](docs/05_PHASE_HARDENING.md)
+- [06 Full run and cost](docs/06_PHASE_FULL_RUN_AND_COST.md)
+- [07 Submission and open items](docs/07_SUBMISSION_AND_OPEN_ITEMS.md)
+- [Decisions](docs/DECISIONS.md), [open work](docs/ROADMAP.md), and [Pair migration](docs/MIGRATION_TO_PAIR.md)
+
 ## Layout and dependencies
 
 `code/main.py` runs the agent; `code/campaign_agent/` contains retrieval, tools, validation and prompts; `code/evaluation/main.py` evaluates; `code/tests/` contains tests; `code/package.py` and `code/export_transcript.py` package artifacts. `problem_statement.md` specifies the contract. The release `dataset/` and generated outputs and traces are excluded from Git.

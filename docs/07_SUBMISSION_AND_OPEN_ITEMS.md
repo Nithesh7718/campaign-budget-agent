@@ -1,0 +1,27 @@
+Written retrospectively from the project's work log, traces and reports.
+
+# Submission and open items
+
+## Goal
+
+Describe the prepared artifacts and remaining requirements without implying submission.
+
+## What was built
+
+The original workspace contains `code.zip`, `output.csv` and a draft `chat_transcript.zip`. [`package.py`](../code/package.py) stages code and reports; [`export_transcript.py`](../code/export_transcript.py) packages a genuine export when supplied. See [submission checklist](SUBMISSION_CHECKLIST.md) for upload formats and exclusions.
+
+## Key decisions (with reasons)
+
+Keep the release dataset, generated predictions, scored traces and archives out of this Git repository. The transcript draft explicitly discloses the missing raw export instead of reconstructing it.
+
+## Problems encountered
+
+A genuine raw hosted-chat export is still missing. The work log reports no accessible raw export tool or local session directory at the time of packaging. The draft is not a raw export.
+
+## Verification
+
+The work log records ZIP integrity checks, 500 scored traces in `code.zip`, and an extracted-code replay matching the generated CSV byte for byte. The [evaluation report](../code/evaluation/evaluation.md) records 500/500 internal passes.
+
+## Outcome
+
+Nothing has been uploaded to HackerRank. Obtain the genuine completed-session export and refresh the transcript before considering submission. Cost figures cover final retained traces only and are not a billing statement; see [full run and cost](06_PHASE_FULL_RUN_AND_COST.md).
