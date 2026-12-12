@@ -13,6 +13,7 @@ TABLES = ('ads', 'case_scopes', 'delivery_report', 'outcome_reports',
 
 
 def latest(rows, keys):
+    """Pick the latest visible snapshot for each group without summing revisions."""
     result = {}
     for row in rows:
         key = tuple(row[k] for k in keys)
@@ -23,6 +24,7 @@ def latest(rows, keys):
 
 class Corpus:
     def __init__(self, root):
+        """Load and index the local release tables for request-scoped retrieval."""
         self.root = Path(root).resolve()
         self.tables = {}
         for table in TABLES:
@@ -46,12 +48,15 @@ class Corpus:
             self.by_delivery[table] = index
 
     def requests(self, name='marketing_requests.csv'):
+        """Return validated request rows in release order."""
         return [RequestRow(request) for request in load_requests(self.root / name)]
 
     def visible(self, rows, cutoff):
+        """Filter out unpublished rows to prevent look-ahead."""
         return [r for r in rows if r.get('reported_on', cutoff) <= cutoff]
 
     def records(self, delivery_id, cutoff):
+        """Find cutoff-visible performance records for one delivery."""
         return {t: self.visible(index.get(delivery_id, []), cutoff)
                 for t, index in self.by_delivery.items()}
 
@@ -140,6 +145,7 @@ class Corpus:
         return result
 
     def evidence(self, request):
+        """Assemble the request bundle with citations and comparison arms."""
         cutoff = request['as_of']
         scopes = [r for r in self.tables['case_scopes'] if r['case_id'] == request['case_id']]
         scope_ids = {r['scope_id'] for r in scopes}
@@ -176,6 +182,7 @@ class Corpus:
                 'warning': 'Latest reports are snapshots, not additive. Counts with null are pending; measured zero is zero. No future reports are exposed. A net_value with null primary requires interpreting the signed terms in the request.'}
 
     def fingerprint(self):
+        """Hash release metadata and tables to qualify cached plans."""
         h = hashlib.sha256()
         for path in sorted(self.root.rglob('*')):
             if path.is_file() and path.suffix in ('.csv', '.sqlite', '.md'):

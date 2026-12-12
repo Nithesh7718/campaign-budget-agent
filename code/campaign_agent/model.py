@@ -38,6 +38,7 @@ class RateLimiter:
 
     @classmethod
     def acquire(cls, model, estimated_tokens):
+        """Reserve tokens in FIFO order to share provider capacity across workers."""
         ticket = object()
         with cls.lock:
             cls.queue[model].append(ticket)
@@ -60,11 +61,13 @@ class RateLimiter:
 
     @classmethod
     def pause(cls, model, seconds):
+        """Apply a provider-requested cooldown to callers of the same model."""
         with cls.lock:
             cls.pauses[model] = max(cls.pauses[model], time.monotonic() + seconds)
 
     @classmethod
     def observe(cls, model, headers):
+        """Update the local token ceiling from the provider response."""
         value = headers.get('x-ratelimit-limit-tokens')
         if value and str(value).isdigit():
             with cls.lock:
@@ -73,6 +76,7 @@ class RateLimiter:
 
 class OpenAI:
     def __init__(self):
+        """Read model configuration and initialize a per-request client."""
         self.key = os.environ.get('OPENAI_API_KEY')
         if not self.key:
             raise RuntimeError('OPENAI_API_KEY is not configured. No predictions were generated.')
@@ -84,6 +88,7 @@ class OpenAI:
         self.sessions = {}
 
     def complete(self, messages, model=None, tools=None, json_mode=False, purpose='plan'):
+        """Send a model turn and retain usage for audit and cost reporting."""
         selected = model or self.model
         output_budget = 3000 if purpose == 'vision' else 10000
         responses_api = selected.startswith(('gpt-5', 'o3', 'o4'))

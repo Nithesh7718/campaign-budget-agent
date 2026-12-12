@@ -7,6 +7,7 @@ from .inputs import request_amount, request_date
 
 
 def allocate(corpus, request, evidence, candidates):
+    """Rank selected candidates and fill budget subject to verified constraints."""
     scopes = {s['scope_id']: s for s in evidence['scopes']}
     deliveries = {d['delivery_id']: d for d in evidence['deliveries']}
     limits = {(l['scope_id'], l['ad_id']): l for l in evidence['ad_limits']}
@@ -73,6 +74,7 @@ def allocate(corpus, request, evidence, candidates):
 
 def test_feasibility(request, arm_media_usd, one_time_fees_usd, rollout_allocation_usd,
                      delivery_days, reporting_days, result_deadline=None, start_date=None):
+    """Check whether test costs and reporting delays fit the proposal."""
     numbers = arm_media_usd + [one_time_fees_usd, rollout_allocation_usd, delivery_days, reporting_days]
     if len(arm_media_usd) < 2 or any(not isinstance(n, (int,float)) or not math.isfinite(n) or n < 0 for n in numbers):
         raise ValueError('Need two nonnegative arms and finite, nonnegative costs/times')
@@ -100,6 +102,7 @@ def test_feasibility(request, arm_media_usd, one_time_fees_usd, rollout_allocati
 def project_value(corpus, request, delivery_ids, reservation_spend_usd,
                   gross_contribution_per_outcome_usd, incentive_cost_usd=0, round_down=True,
                   outcome_report_ids=None, secondary_report_ids=None):
+    """Estimate net value for a discrete reservation from settled evidence."""
     values = (reservation_spend_usd, gross_contribution_per_outcome_usd, incentive_cost_usd)
     if any(not isinstance(n, (int,float)) or not math.isfinite(n) for n in values) or reservation_spend_usd < 0 or incentive_cost_usd < 0:
         raise ValueError('Invalid projection economic terms')

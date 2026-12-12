@@ -11,6 +11,7 @@ from pathlib import Path
 
 
 def main():
+    """Stage a source or submission archive from the local workspace."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--destination', required=True)
     parser.add_argument('--source-only', action='store_true', help='Explicitly create a development archive, not a submission')

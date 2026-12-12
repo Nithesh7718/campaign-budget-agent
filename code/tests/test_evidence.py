@@ -15,6 +15,7 @@ from campaign_agent.bounds import apply_bounds
 
 
 def fixture():
+    """Construct a small evidence bundle with known cutoff and capacity behavior."""
     c = Corpus.__new__(Corpus)
     c.tables = {t: [] for t in TABLES}
     c.ads = {'ad_test': {'ad_id': 'ad_test', 'campaign_id': 'campaign_test', 'ad_source': 'campaign', 'media_path': ''}}
@@ -41,6 +42,7 @@ def fixture():
 
 class EvidenceTests(unittest.TestCase):
     def test_latest_snapshot_and_cutoff(self):
+        """Verify latest snapshot and cutoff."""
         c,r,_,_ = fixture()
         result = c.metrics(r, ['delivery_test'])
         self.assertEqual(result['qualifying_outcomes'], 10)
@@ -50,6 +52,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(c.metrics(r, ['delivery_test'])['qualifying_outcomes'], 5)
 
     def test_explicit_authoritative_report_selection(self):
+        """Verify explicit authoritative report selection."""
         c,r,e,p = fixture()
         rows = c.by_delivery['outcome_reports']['delivery_test']
         rows.append(dict(rows[1], report_id='operational_refresh', count=27, reported_on='2026-01-09', measurement_definition='Operational rolling count; includes repeated households'))
@@ -68,6 +71,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(validate(c,r,e,grounded), [])
 
     def test_agent_retains_report_selection_during_finalization(self):
+        """Verify agent retains report selection during finalization."""
         from campaign_agent.agent import run_case
         c,r,e,p = fixture()
         rows = c.by_delivery['outcome_reports']['delivery_test']
@@ -76,8 +80,12 @@ class EvidenceTests(unittest.TestCase):
         c.evidence = lambda request: e
         class Model:
             judge_model = 'offline-test'
-            def __init__(self): self.calls=[];self.step=0
+            def __init__(self):
+                """Store synthetic state for this offline test double."""
+                self.calls = []
+                self.step = 0
             def complete(self, messages, **kwargs):
+                """Return the scripted model result for this offline test."""
                 self.calls.append({'purpose':kwargs.get('purpose','plan')})
                 if kwargs.get('purpose') == 'judge':
                     return {'role':'assistant','content':'{"verdict":"pass","reasons":["Offline test only"]}'}
@@ -92,6 +100,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(metric['primary']['value'],8)
 
     def test_pending_not_zero(self):
+        """Verify pending not zero."""
         c,r,_,_ = fixture()
         c.by_delivery['secondary_reports']['delivery_test'][0]['numerator'] = None
         result = c.metrics(r, ['delivery_test'])
@@ -100,6 +109,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertIsNone(result['secondary']['meets_limit'])
 
     def test_explicit_fixed_cohort_can_prove_a_pending_limit(self):
+        """Verify explicit fixed cohort can prove a pending limit."""
         c,r,e,p = fixture()
         r['question'] = 'Fixed cohort of 100: 98 adjudicated and two unresolved. Zero observed errors. Require the worst-case rate at or below 2% before spending.'
         r['secondary_limit_pct'] = '2'
@@ -131,6 +141,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertTrue(any('proven secondary limit' in x for x in validate(c,r,e,grounded)))
 
     def test_zero_outcomes_cannot_produce_finite_cpo(self):
+        """Verify zero outcomes cannot produce finite cpo."""
         c,r,_,_ = fixture()
         c.by_delivery['outcome_reports']['delivery_test'][1]['count'] = 0
         result = c.metrics(r, ['delivery_test'])
@@ -139,11 +150,13 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(result['primary']['status'], 'unavailable')
 
     def test_zero_denominator_is_unavailable(self):
+        """Verify zero denominator is unavailable."""
         c,r,_,_ = fixture()
         c.by_delivery['secondary_reports']['delivery_test'][0].update(numerator=0, denominator=0)
         self.assertEqual(c.metrics(r, ['delivery_test'])['secondary']['status'], 'unavailable')
 
     def test_partial_secondary_cannot_pass(self):
+        """Verify partial secondary cannot pass."""
         c,r,_,_ = fixture()
         c.by_delivery['secondary_reports']['delivery_test'][0]['window_days'] = 14
         result = c.metrics(r, ['delivery_test'])
@@ -151,11 +164,13 @@ class EvidenceTests(unittest.TestCase):
         self.assertIsNone(result['secondary']['meets_limit'])
 
     def test_pooling_does_not_count_duplicate_deliveries(self):
+        """Verify pooling does not count duplicate deliveries."""
         c,r,_,_ = fixture()
         with self.assertRaises(ValueError):
             c.metrics(r, ['delivery_test', 'delivery_test'])
 
     def test_valid_plan_and_capacity_boundary(self):
+        """Verify valid plan and capacity boundary."""
         c,r,e,p = fixture()
         self.assertEqual(validate(c,r,e,p), [])
         p['allocations_json'][0]['allocation_usd'] = 33
@@ -163,6 +178,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertTrue(any('capacity' in x for x in validate(c,r,e,p)))
 
     def test_scope_caps_accumulate_across_allocations(self):
+        """Verify scope caps accumulate across allocations."""
         c,r,e,p = fixture()
         e['ad_limits'] = []
         p['evidence_refs_json'] = [x for x in p['evidence_refs_json'] if x['source_id'] != 'limit_test']
@@ -171,11 +187,13 @@ class EvidenceTests(unittest.TestCase):
         self.assertTrue(any('scope cap' in x for x in validate(c,r,e,p)))
 
     def test_unknown_future_citation_rejected(self):
+        """Verify unknown future citation rejected."""
         c,r,e,p = fixture()
         p['evidence_refs_json'].append({'source_id': 'outcome_future', 'detail': 'Not yet published'})
         self.assertTrue(any('unretrieved' in x for x in validate(c,r,e,p)))
 
     def test_bad_arithmetic_and_budget_rejected(self):
+        """Verify bad arithmetic and budget rejected."""
         c,r,e,p = fixture()
         p['decision_metrics_json'][0]['primary']['value'] = 1
         p['unallocated_budget_usd'] = float('nan')
@@ -184,6 +202,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertTrue(any('primary value' in x for x in validate(c,r,e,p)))
 
     def test_optimizer_respects_capacity_and_pending_guardrail(self):
+        """Verify optimizer respects capacity and pending guardrail."""
         c,r,e,_ = fixture()
         result = allocate(c,r,e,[{'delivery_ids': ['delivery_test']}])
         self.assertEqual(result['allocations'][0]['allocation_usd'], 32)
@@ -192,6 +211,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(allocate(c,r,e,[{'delivery_ids': ['delivery_test']}])['allocations'], [])
 
     def test_test_cost_and_report_maturation(self):
+        """Verify test cost and report maturation."""
         _,r,_,_ = fixture()
         result = test_feasibility(r, [24,24], 8, 44, 2, 7, result_deadline='2026-01-18')
         self.assertEqual(result['estimated_cost_usd'], 56)
@@ -201,6 +221,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertFalse(test_feasibility(r,[24,24],8,45,2,7)['fits_budget'])
 
     def test_full_reservation_projection_and_incentive(self):
+        """Verify full reservation projection and incentive."""
         c,r,e,p = fixture()
         r['objective'] = 'net_value'
         primary = project_value(c,r,['delivery_test'],32,12,2)
@@ -214,6 +235,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(project_value(c,r,['delivery_test'],31,12,2)['projected_outcomes'], 3)
 
     def test_renderer_grounds_arithmetic_without_changing_decisions(self):
+        """Verify renderer grounds arithmetic without changing decisions."""
         c,r,e,p = fixture()
         original = copy.deepcopy(p['allocations_json'])
         p['decision_metrics_json'][0]['primary']['value'] = 999
@@ -235,9 +257,11 @@ DATA = Path(__file__).resolve().parents[2] / 'dataset'
 class CorpusRegressionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        """Load the release once for dataset-level regression checks."""
         cls.corpus = Corpus(DATA)
 
     def test_all_scored_retrievals_have_no_future_records(self):
+        """Verify all scored retrievals have no future records."""
         for request in self.corpus.requests():
             evidence = self.corpus.evidence(request)
             self.assertIn(request['campaign_id'], evidence['brief']['text'])
@@ -249,6 +273,7 @@ class CorpusRegressionTests(unittest.TestCase):
                         self.assertLessEqual(row['reported_on'], request['as_of'])
 
     def test_worked_sample_metrics(self):
+        """Verify worked sample metrics."""
         requests = {r['case_id']: r for r in self.corpus.requests('sample_marketing_requests.csv')}
         checked = 0
         with (DATA / 'sample_output.csv').open() as handle:
@@ -257,6 +282,7 @@ class CorpusRegressionTests(unittest.TestCase):
                 for expected in json.loads(row['decision_metrics_json']):
                     options = [m for m in evidence['computed_metrics'] if m['ad_variant_id'] == expected['ad_variant_id'] and m['scope'] == expected['scope']]
                     def agrees(actual):
+                        """Compare rounded sample metrics while keeping missing values distinct."""
                         return all((actual[k]['value'] is None and expected[k]['value'] is None) or
                             (actual[k]['value'] is not None and expected[k]['value'] is not None and abs(actual[k]['value']-expected[k]['value']) < .02)
                             for k in ('primary','secondary'))
@@ -265,9 +291,11 @@ class CorpusRegressionTests(unittest.TestCase):
         self.assertGreater(checked, 200)
 
     def test_local_images_carousels_and_video_window(self):
+        """Verify local images carousels and video window."""
         class VisionStub:
             vision_model = 'test-stub'
             def complete(self, messages, **kwargs):
+                """Return the scripted model result for this offline test."""
                 self.messages = messages
                 return {'content': '{"observations":"Mock response; not a model vision result."}'}
         client = VisionStub()

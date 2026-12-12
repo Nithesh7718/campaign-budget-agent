@@ -14,6 +14,7 @@ The phase pages were written retrospectively; they are not contemporaneous plann
 - [05 Hardening](docs/05_PHASE_HARDENING.md)
 - [06 Full run and cost](docs/06_PHASE_FULL_RUN_AND_COST.md)
 - [07 Submission and open items](docs/07_SUBMISSION_AND_OPEN_ITEMS.md)
+- [Audit](docs/AUDIT.md), [package inventory](docs/HARDENING_INVENTORY.md), and [hardening changelog](docs/CHANGELOG_HARDENING.md)
 - [Decisions](docs/DECISIONS.md), [open work](docs/ROADMAP.md), and [Pair migration](docs/MIGRATION_TO_PAIR.md)
 
 ## Layout and dependencies
@@ -24,7 +25,7 @@ Requires Python 3.10+, standard library only, plus ffmpeg and ffprobe for video.
 
 ## Setup and commands
 
-Place the challenge-provided dataset at `dataset/` beside `code/`. Set `OPENAI_API_KEY` securely as an environment variable. See `.env.example` for all variable names and optional settings; do not commit credentials.
+Place the challenge-provided dataset at `dataset/` beside `code/`. Set `OPENAI_API_KEY` securely as an environment variable. The names in `.env.example` are a reference. Set the key and only the optional overrides you intend to use.
 
 ```sh
 python3 code/main.py --preflight
@@ -33,6 +34,12 @@ python3 code/main.py --requests sample_marketing_requests.csv --limit 2 --traces
 ```
 
 The smoke command makes paid API calls. Full generation is `python3 code/main.py --dataset dataset --output output.csv --workers 3`; do not run it unintentionally. `--resume` reuses validated passing traces. Evaluate an existing full run with `python3 code/evaluation/main.py --dataset dataset --output output.csv`; it requires the corresponding `code/traces/`. A fresh clone does not contain the existing output or traces; transfer them separately from the original workspace if needed.
+
+## Operational behavior
+
+The loader validates request fields before tool execution. A typed schema checks plan fields before the arithmetic verifier. Invalid drafts return to the model within a bounded tool loop. When the loop cannot validate a plan or resolve semantic review, the fallback holds all spend, records its reason in the rationale and trace, and makes the CLI exit nonzero. An unrecovered transport error stops CSV generation. Use fresh output and trace paths for new runs, keeping the previous artifacts available for review.
+
+`tools/audit_verify.py` checks an existing CSV against the dataset without API calls. `tools/diff_predictions.py` compares two generated CSVs locally. See the [hardening changelog](docs/CHANGELOG_HARDENING.md) for tests and known limits.
 
 ## Inputs and output
 

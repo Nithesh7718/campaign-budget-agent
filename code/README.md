@@ -4,7 +4,7 @@ An OpenAI agent interprets each marketing request, examines the brief and cutoff
 
 ## Setup and run
 
-Python 3.10+ and system `ffmpeg`/`ffprobe` are required. No Python packages need installation. Extract this archive as `code/` beside the unchanged supplied `dataset/`. Securely configure `OPENAI_API_KEY` in the environment. Optional model settings are shown in `.env.example`; the application reads environment variables, not a dotenv file. Do not put credentials in code or archives.
+Python 3.10+ and system `ffmpeg`/`ffprobe` are required. No Python packages need installation. Extract this archive as `code/` beside the unchanged supplied `dataset/`. Securely configure `OPENAI_API_KEY` in the environment. Optional model settings are listed in the repository-root `.env.example`; the application reads environment variables, not a dotenv file. Do not put credentials in code or archives.
 
 From the repository root:
 

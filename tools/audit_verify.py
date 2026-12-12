@@ -15,12 +15,14 @@ OPS = {'<=': operator.le, '>=': operator.ge, '<': operator.lt, '>': operator.gt}
 
 
 def table(root, name):
+    """Read a release table through a read-only SQLite connection."""
     with sqlite3.connect((root / (name + '.sqlite')).resolve().as_uri() + '?mode=ro', uri=True) as con:
         con.row_factory = sqlite3.Row
         return [dict(r) for r in con.execute('select * from "' + name + '"')]
 
 
 def run(root, output):
+    """Check saved output against release records without importing agent policy."""
     requests = {r['case_id']: r for r in csv.DictReader((root/'marketing_requests.csv').open())}
     with output.open(newline='', encoding='utf-8') as f:
         reader = csv.DictReader(f); header = reader.fieldnames; rows = list(reader)

@@ -14,6 +14,7 @@ from campaign_agent.validation import FIELDS, JSON_FIELDS, validate
 
 
 def main():
+    """Evaluate saved decisions and publish case verdicts and usage reports."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dataset', default='dataset')
     parser.add_argument('--requests', default='marketing_requests.csv')

@@ -10,6 +10,7 @@ from .inputs import media_paths
 
 
 def inspect(corpus, client, ad_id, start_ms=0, end_ms=None):
+    """Read local media and obtain evidence grounded in images or timestamped frames."""
     ad = corpus.ads[ad_id]
     result = {'ad_id': ad_id, 'ad_copy': ad['ad_copy'], 'cta': ad['cta'],
               'media_path': ad['media_path'], 'observations': None}

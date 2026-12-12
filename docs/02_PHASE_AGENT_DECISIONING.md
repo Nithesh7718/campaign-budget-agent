@@ -25,3 +25,5 @@ The first live draft repeatedly failed net-value validation without actionable e
 ## Outcome
 
 The output contract is the eight-column CSV defined in [README](../README.md#inputs-and-output). Model outputs and economic forecasts remain uncertain and need evidence review.
+
+The [plan boundary](../code/campaign_agent/schema.py) checks core fields before arithmetic. Exhausted invalid drafts or unresolved review now return a flagged hold decision. See the [hardening changelog](CHANGELOG_HARDENING.md).

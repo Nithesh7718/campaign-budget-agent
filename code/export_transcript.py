@@ -9,6 +9,7 @@ from pathlib import Path
 
 
 def main():
+    """Package the provided coding-session export and distinguish any missing export."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--session-export', action='append', default=[], help='A challenge-specific exported session file, repeatable')
     parser.add_argument('--allow-missing-export', action='store_true', help='Create a disclosed incomplete transcript archive when hosted export is unavailable')

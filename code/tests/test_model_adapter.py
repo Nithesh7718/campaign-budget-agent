@@ -12,6 +12,7 @@ from campaign_agent.model import OpenAI, RateLimiter, estimate_tokens
 
 class ResponsesAdapterTests(unittest.TestCase):
     def test_image_transport_size_is_not_text_token_cost(self):
+        """Verify image transport size is not text token cost."""
         small = [{'role':'user','content':[{'type':'text','text':'Inspect the ad'},
                   {'type':'image_url','image_url':{'url':'data:image/jpeg;base64,AAAA'}}]}]
         large = json.loads(json.dumps(small))
@@ -20,6 +21,7 @@ class ResponsesAdapterTests(unittest.TestCase):
         self.assertLess(estimate_tokens(large, output_budget=3000), 6000)
 
     def test_reasoning_tools_continue_response_and_preserve_usage(self):
+        """Verify reasoning tools continue response and preserve usage."""
         results = [
             {'id': 'resp_one', 'model': 'gpt-5.4-mini-test', 'usage': {'input_tokens': 20, 'output_tokens': 5, 'total_tokens': 25},
              'output': [{'type': 'function_call', 'call_id': 'call_one', 'name': 'calculate', 'arguments': '{}'}]},
@@ -28,11 +30,20 @@ class ResponsesAdapterTests(unittest.TestCase):
         requests = []
         class Response:
             headers = {}
-            def __init__(self, result): self.result = result
-            def __enter__(self): return self
-            def __exit__(self, *args): pass
-            def read(self): return json.dumps(self.result).encode()
+            def __init__(self, result):
+                """Store synthetic state for this offline test double."""
+                self.result = result
+            def __enter__(self):
+                """Return the fake response for the transport context manager."""
+                return self
+            def __exit__(self, *args):
+                """Close the response fixture without suppressing errors."""
+                pass
+            def read(self):
+                """Supply the response fixture as encoded JSON."""
+                return json.dumps(self.result).encode()
         def urlopen(request, **kwargs):
+            """Capture transport payloads while returning canned responses."""
             requests.append(request)
             return Response(results.pop(0))
         with patch.dict(os.environ, {'OPENAI_API_KEY': 'offline-dummy-not-a-credential', 'OPENAI_MODEL': 'gpt-5.4-mini'}), \

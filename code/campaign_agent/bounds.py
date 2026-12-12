@@ -4,6 +4,7 @@ import math
 
 
 def apply_bounds(request, actual, spec):
+    """Check fixed-cohort evidence and compute a conservative rate bound."""
     fields = ('cohort_denominator', 'adjudicated', 'observed_events', 'unresolved')
     values = {key: spec[key] for key in fields}
     if any(not isinstance(n,int) or isinstance(n,bool) or n < 0 for n in values.values()):

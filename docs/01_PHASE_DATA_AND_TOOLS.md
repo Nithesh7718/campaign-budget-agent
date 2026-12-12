@@ -25,3 +25,5 @@ Some catalog media paths contain multiple newline-separated images; media inspec
 ## Outcome
 
 The agent can construct evidence bundles and inspect supplied local media. Exact creative interpretation remains model-dependent.
+
+The later hardening pass introduced a typed [input boundary](../code/campaign_agent/inputs.py) for request values and safe local paths. The original wire representation remains available for prompts and cache fingerprints.

@@ -32,3 +32,5 @@ The tests above cover the stated boundaries. Semantic interpretation of report a
 ## Outcome
 
 The final workflow combines arithmetic and provenance checks with model review; neither is an official scoring oracle.
+
+The binding-capacity regression fixes the coverage gap in the test suite. The retained run still contains no capacity-bearing funded placements. The rationale and trace flag fixed-cohort authorization for human interpretation.

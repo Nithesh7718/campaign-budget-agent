@@ -30,3 +30,5 @@ Use a fair shared per-model queue and estimate image tokens separately from base
 ## Outcome
 
 The run resumed with cached valid plans and passed the retained evaluation. Provider behavior and model availability can change.
+
+New traces include a version, the verifier result, uncertainty flags and the final decision. The [hardening changelog](CHANGELOG_HARDENING.md) describes the schema, retry and fallback changes and their risks.

@@ -13,12 +13,17 @@ from campaign_agent.agent import run_case
 from campaign_agent.planning import allocate
 
 class Stub:
-    def __init__(self, content): self.calls=[]; self.content=content
+    def __init__(self, content):
+        """Set the fixed response used in the ablation."""
+        self.calls = []
+        self.content = content
     def complete(self,*args,**kwargs):
+        """Return the fixed fixture without contacting a model."""
         self.calls.append({'purpose':'offline_stub','usage':{}})
         return {'role':'assistant','content':self.content}
 
 def main():
+    """Exercise model ablation and allocator perturbations without paid calls."""
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dataset',required=True,type=Path)
     parser.add_argument('--output',required=True,type=Path)

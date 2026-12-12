@@ -20,8 +20,10 @@ The work log records a semantic reviewer passing a plan whose rendered metric st
 
 ## Verification
 
-The retained [evaluation report](../code/evaluation/evaluation.md) states 500/500 internal passes. The work log records 23/23 tests and 270 matched worked-example metric entries. Run `python3 -m unittest discover -s code/tests -v` with the release dataset; restore the matching `output.csv` and `code/traces/`, then run `python3 code/evaluation/main.py` to reproduce the evaluation without model generation. These inputs are excluded from Git.
+The retained [evaluation report](https://github.com/Nithesh7718/campaign-budget-agent/blob/34537cd/code/evaluation/evaluation.md) states 500/500 internal passes. The work log records 23/23 tests and 270 matched worked-example metric entries. Run `python3 -m unittest discover -s code/tests -v` with the release dataset; restore the matching `output.csv` and `code/traces/`, then run `python3 code/evaluation/main.py` to reproduce the evaluation without model generation. These inputs are excluded from Git.
 
 ## Outcome
 
 A per-case evaluation report and usage report were generated. Independent expert or official scoring results: not recorded.
+
+The [standalone verifier](../tools/audit_verify.py) checks saved outputs without the agent or a model endpoint. Fallback rows receive a review verdict and fail the evaluator. The archived pass count above belongs to the retained run.

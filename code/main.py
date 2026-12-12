@@ -17,6 +17,7 @@ from campaign_agent.validation import FIELDS, JSON_FIELDS, validate
 
 
 def main():
+    """Run the selected requests or inspect their inputs before generation."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dataset', default='dataset')
     parser.add_argument('--requests', default='marketing_requests.csv')
@@ -54,6 +55,7 @@ def main():
     fallbacks = []
 
     def process(request):
+        """Produce or reuse one request trace for the concurrent runner."""
         path = traces / (request['case_id'] + '.json')
         previous_review = None
         request_hash = hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
@@ -67,6 +69,7 @@ def main():
         client = OpenAI()
         current = {}
         def checkpoint(value):
+            """Persist an in-progress trace atomically so a stopped run can be inspected."""
             current.clear()
             current.update(value)
             current.update(dataset_fingerprint=fingerprint, request_hash=request_hash)

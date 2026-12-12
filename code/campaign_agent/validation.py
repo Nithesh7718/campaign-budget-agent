@@ -8,10 +8,12 @@ from .schema import FIELDS, JSON_FIELDS, check_plan, number
 
 
 def close(a, b):
+    """Compare nullable metrics with a tolerance for reported rounding."""
     return (a is None and b is None) or (number(a) and number(b) and abs(a-b) <= max(.015, abs(b)*.001))
 
 
 def source_ids(evidence):
+    """Index allowed citations from retrieved evidence."""
     result = {evidence['request']['case_id'], evidence['request']['campaign_id']}
     for name in ('scopes', 'reference_scopes', 'ads', 'deliveries', 'ad_limits', 'comparisons'):
         for row in evidence[name]:
@@ -24,6 +26,7 @@ def source_ids(evidence):
 
 
 def validate(corpus, request, evidence, plan, inspected=None):
+    """Reject malformed or unsupported proposals before they become scored outputs."""
     errors = check_plan(plan)
     if errors:
         return errors

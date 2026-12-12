@@ -20,7 +20,7 @@ Authentication, model limits, media decoding and evidence selection needed fixes
 
 ## Verification
 
-The retained [evaluation report](../code/evaluation/evaluation.md) records 500/500 internal passes. The work log reports 23 tests and a 270-value worked-example check; see [evaluation](04_PHASE_EVALUATION.md).
+The retained [evaluation report](https://github.com/Nithesh7718/campaign-budget-agent/blob/34537cd/code/evaluation/evaluation.md) records 500/500 internal passes. The work log reports 23 tests and a 270-value worked-example check; see [evaluation](04_PHASE_EVALUATION.md).
 
 ## Outcome
 

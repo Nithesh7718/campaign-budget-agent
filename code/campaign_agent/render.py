@@ -11,6 +11,7 @@ from .bounds import apply_bounds
 
 
 def render(corpus, request, evidence, draft):
+    """Materialize canonical calculation fields and citations from a model draft."""
     plan = copy.deepcopy(draft)
     plan['case_id'] = request['case_id']
     refs = {r['source_id']: r for r in plan.get('evidence_refs_json', [])}
@@ -28,6 +29,7 @@ def render(corpus, request, evidence, draft):
                     records[ident] = row
 
     def cite(ident):
+        """Add a retrieved source when the model omitted its citation."""
         if ident in records and ident not in refs:
             refs[ident] = {'source_id': ident, 'detail': json.dumps(records[ident], ensure_ascii=False, separators=(',', ':'))}
 

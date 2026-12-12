@@ -20,6 +20,7 @@ DATA = Path(__file__).resolve().parents[2] / 'dataset'
 @unittest.skipUnless(DATA.is_dir(), 'Supplied corpus is not installed')
 class WorkflowTests(unittest.TestCase):
     def test_tool_loop_csv_and_independent_report(self):
+        """Verify tool loop csv and independent report."""
         corpus = Corpus(DATA)
         request = next(r for r in corpus.requests() if not corpus.evidence(r)['comparisons'])
         plan = {'case_id': request['case_id'], 'allocations_json': [],
@@ -31,9 +32,11 @@ class WorkflowTests(unittest.TestCase):
         class FakeOpenAI:
             judge_model = 'offline-mock'
             def __init__(self):
+                """Store synthetic state for this offline test double."""
                 self.calls = []
                 self.step = 0
             def complete(self, messages, **kwargs):
+                """Return the scripted model result for this offline test."""
                 self.calls.append({'provider': 'TEST', 'model': 'offline-mock', 'purpose': kwargs.get('purpose', 'plan'), 'usage': {'prompt_tokens': 1, 'completion_tokens': 1}})
                 if kwargs.get('purpose') == 'judge':
                     return {'role': 'assistant', 'content': '{"verdict":"pass","reasons":["Offline mock only"]}'}

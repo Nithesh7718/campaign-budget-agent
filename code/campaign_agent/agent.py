@@ -10,6 +10,7 @@ from .bounds import apply_bounds
 
 
 def tool(name, description, properties, required):
+    """Describe an agent function for either supported OpenAI endpoint."""
     return {'type': 'function', 'function': {'name': name, 'description': description,
             'parameters': {'type': 'object', 'properties': properties, 'required': required, 'additionalProperties': False}}}
 
@@ -71,6 +72,7 @@ def flag_uncertainty(plan, evidence, events):
 
 
 def run_case(corpus, request, client, max_steps=18, on_progress=None, review_feedback=None):
+    """Collect evidence, obtain a plan and steer invalid drafts through bounded review."""
     evidence = corpus.evidence(request)
     inspected, events, metric_selections, bound_selections = {}, [], {}, {}
     start_calls = len(client.calls)
@@ -80,6 +82,7 @@ def run_case(corpus, request, client, max_steps=18, on_progress=None, review_fee
         messages.append({'role': 'user', 'content': 'A previous independent review raised these concerns. Recheck the source evidence and correct the decision; do not blindly repeat the previous plan: ' + json.dumps(review_feedback)})
     plan, judge, semantic_repairs = None, None, 0
     def checkpoint():
+        """Expose a partial trace so callers can persist progress."""
         if on_progress:
             on_progress({'trace_version': 1, 'case_id': request['case_id'], 'status': 'running', 'evidence': evidence,
                          'events': events, 'media_inspections': inspected,

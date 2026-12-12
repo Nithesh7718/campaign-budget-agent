@@ -20,3 +20,7 @@ submission_status.json
 build/
 dist/
 .pytest_cache/
+/dataset
+/data
+/code/evaluation/evaluation.md
+/code/evaluation/usage_report.md
