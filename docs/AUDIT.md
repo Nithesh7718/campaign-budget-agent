@@ -57,3 +57,13 @@ The allocation was bounded by the changed budget in these cases. The tests do no
 ## Reproduction and limits
 
 Run `python3 tools/audit_verify.py --dataset /path/to/dataset --output /path/to/output.csv` and `python3 tools/audit_experiments.py --dataset /path/to/dataset --output /path/to/output.csv`. These commands are offline; the second imports local agent code but uses a stub and does not invoke the API. The independent verifier returns JSON findings, does not import agent code, and checks the actual output rather than modifying it. It uses current request budget/limit fields and selected metric deliveries. It cannot prove that individual explanations, client-specific semantics, media claims, test pricing/timing, comparison causal claims, optimizer ranking or all possible unreported evidence are correct. No independent ground-truth scoring or full causal audit was performed. The self-reported 500/500 evaluation is not an official result.
+
+## Hardening dispositions
+
+| Finding | Disposition |
+|---|---|
+| No funded pair exercised a non-null capacity | Fix test coverage with a binding capacity case. Keep the retained-run check labeled vacuous. |
+| Fixed-cohort authorization requires semantic review | Flag the review requirement. Check provenance and arithmetic in code. Human interpretation of the request remains a known limit. |
+| Free-text creative and comparison claims lack independent ground truth | Flag observable evidence gaps and keep semantic correctness a known limit. |
+| Missing genuine raw hosted-chat export | Known blocker. The hosted service must supply it. |
+| Budget perturbations exercised the helper only | Keep the result labeled a helper test. Replay retained proposals offline to measure what changed in the decision pipeline. |
