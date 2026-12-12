@@ -5,6 +5,7 @@ a CSV or changes selected placements, amounts, tests, or creative decisions.
 """
 import copy
 import json
+from .inputs import request_amount
 from .planning import project_value, test_feasibility
 from .bounds import apply_bounds
 
@@ -59,7 +60,7 @@ def render(corpus, request, evidence, draft):
             cite(ident)
         cite(metric['scope']['scope_id'])
     total = sum(a['allocation_usd'] for a in plan['allocations_json'])
-    plan['unallocated_budget_usd'] = round(float(request['budget_usd']) - total, 2)
+    plan['unallocated_budget_usd'] = round(request_amount(request, 'budget_usd') - total, 2)
     for allocation in plan['allocations_json']:
         sid, aid = allocation['scope']['scope_id'], allocation['ad_variant_id']
         cite(sid)

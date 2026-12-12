@@ -1,5 +1,6 @@
 import json
 import subprocess
+from .inputs import request_amount
 from . import media
 from .prompts import SYSTEM, JUDGE
 from .validation import validate
@@ -195,7 +196,7 @@ def run_case(corpus, request, client, max_steps=18, on_progress=None, review_fee
         reason = ('invalid_model_plan' if plan is None else 'review_unresolved')
         trace.update(status='fallback', uncertainty=[reason],
                      plan={'case_id': request['case_id'], 'allocations_json': [],
-                           'unallocated_budget_usd': float(request['budget_usd']),
+                           'unallocated_budget_usd': request_amount(request, 'budget_usd'),
                            'decision_metrics_json': [], 'creative_recommendations_json': [],
                            'comparisons_json': [],
                            'evidence_refs_json': [{'source_id': request['case_id'],

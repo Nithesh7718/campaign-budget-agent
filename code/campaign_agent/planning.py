@@ -3,6 +3,7 @@ import datetime as dt
 import math
 from collections import defaultdict
 from .bounds import apply_bounds
+from .inputs import request_amount, request_date
 
 
 def allocate(corpus, request, evidence, candidates):
@@ -45,7 +46,7 @@ def allocate(corpus, request, evidence, candidates):
                 continue
         else:
             score = yield_per_dollar
-        cap = float(request['budget_usd'])
+        cap = request_amount(request, 'budget_usd')
         limit = limits.get(key)
         if limit:
             if limit['max_spend_usd'] is not None:
@@ -53,7 +54,7 @@ def allocate(corpus, request, evidence, candidates):
             if limit['remaining_capacity'] is not None:
                 cap = min(cap, limit['remaining_capacity'] / yield_per_dollar)
         ranked.append((score, sid, aid, cap, yield_per_dollar))
-    remaining = float(request['budget_usd'])
+    remaining = request_amount(request, 'budget_usd')
     allocated, scope_spent = [], defaultdict(float)
     for score, sid, aid, cap, yield_per_dollar in sorted(ranked, reverse=True):
         scope_cap = scopes[sid]['max_spend_usd']
@@ -77,12 +78,12 @@ def test_feasibility(request, arm_media_usd, one_time_fees_usd, rollout_allocati
         raise ValueError('Need two nonnegative arms and finite, nonnegative costs/times')
     if delivery_days != int(delivery_days) or reporting_days != int(reporting_days):
         raise ValueError('Timing must use whole calendar days')
-    available = round(float(request['budget_usd']) - rollout_allocation_usd, 2)
+    available = round(request_amount(request, 'budget_usd') - rollout_allocation_usd, 2)
     if available < 0:
         raise ValueError('Rollout exceeds budget')
     cost = round(sum(arm_media_usd) + one_time_fees_usd, 2)
     start = dt.date.fromisoformat(start_date or request['as_of'])
-    if start < dt.date.fromisoformat(request['as_of']):
+    if start < request_date(request, 'as_of'):
         raise ValueError('Future test cannot start before the decision cutoff')
     ready = start + dt.timedelta(days=delivery_days + reporting_days)
     result = {'estimated_cost_usd': cost, 'arm_media_usd': arm_media_usd,

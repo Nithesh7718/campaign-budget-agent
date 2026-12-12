@@ -1,4 +1,5 @@
 """Request-authorized fixed-cohort bounds; pending measurements stay pending."""
+from .inputs import request_amount
 import math
 
 
@@ -19,7 +20,7 @@ def apply_bounds(request, actual, spec):
     if actual.get('numerator') is not None and not observed <= actual['numerator'] <= observed + unresolved:
         raise ValueError('Retrieved audit contradicts the proposed cohort bounds')
     low, high = 100 * observed / denominator, 100 * (observed + unresolved) / denominator
-    limit, operator = float(request['secondary_limit_pct']), request['secondary_operator']
+    limit, operator = request_amount(request, 'secondary_limit_pct'), request['secondary_operator']
     if operator == '<=':
         meets = True if high <= limit else (False if low > limit else None)
         tolerated = math.floor(limit * denominator / 100 + 1e-10) - observed

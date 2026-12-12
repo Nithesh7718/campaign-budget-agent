@@ -6,7 +6,7 @@ import re
 import sqlite3
 from collections import defaultdict
 from pathlib import Path
-from .inputs import load_requests
+from .inputs import RequestRow, load_requests, request_amount, request_date
 
 TABLES = ('ads', 'case_scopes', 'delivery_report', 'outcome_reports',
           'secondary_reports', 'ad_limits', 'ab_tests', 'video_segment_metrics')
@@ -46,7 +46,7 @@ class Corpus:
             self.by_delivery[table] = index
 
     def requests(self, name='marketing_requests.csv'):
-        return [request.wire for request in load_requests(self.root / name)]
+        return [RequestRow(request) for request in load_requests(self.root / name)]
 
     def visible(self, rows, cutoff):
         return [r for r in rows if r.get('reported_on', cutoff) <= cutoff]
@@ -91,14 +91,14 @@ class Corpus:
         ostatus = 'unavailable' if missing_outcome else ('pending' if count is None else 'confirmed')
         sstatus = 'unavailable' if missing_secondary else ('pending' if numerator is None else 'confirmed')
         if sstatus == 'confirmed' and any(
-            dt.date.fromisoformat(self.deliveries[s['delivery_id']]['delivery_date']) + dt.timedelta(days=s['window_days']) > dt.date.fromisoformat(cutoff)
+            dt.date.fromisoformat(self.deliveries[s['delivery_id']]['delivery_date']) + dt.timedelta(days=s['window_days']) > request_date(request, "as_of")
             for s in secondary
         ):
             sstatus = 'partial_window'
         rate = 100 * numerator / denominator if numerator is not None and denominator else None
         if rate is None and sstatus == 'confirmed':
             sstatus = 'unavailable'
-        limit = float(request['secondary_limit_pct'])
+        limit = request_amount(request, 'secondary_limit_pct')
         operator = request['secondary_operator']
         if operator not in ('<=', '>=', '<', '>'):
             raise ValueError('Unsupported secondary operator')
@@ -115,7 +115,7 @@ class Corpus:
             elif objective == 'net_value':
                 contribution = contribution_per_outcome_usd
                 if contribution is None and request.get('outcome_value_usd'):
-                    contribution = float(request['outcome_value_usd']) - float(request.get('incentive_cost_usd') or 0)
+                    contribution = request_amount(request, 'outcome_value_usd') - (request_amount(request, 'incentive_cost_usd', optional=True) or 0)
                 if contribution is not None:
                     primary = count * float(contribution) - spend
         primary_metric = {'name': objective, 'value': primary,

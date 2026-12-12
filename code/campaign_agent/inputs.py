@@ -86,3 +86,31 @@ def media_paths(root: Path, value: str) -> list[Path]:
             raise ValueError('Asset path outside dataset')
         paths.append(resolved)
     return paths
+
+
+class RequestRow(dict):
+    """Expose typed values to tools while keeping the CSV wire format stable."""
+
+    def __init__(self, request):
+        """Keep a typed snapshot alongside the JSON-compatible request."""
+        super().__init__(request.wire)
+        self.parsed = request
+
+
+def request_amount(request, field, *, optional=False):
+    """Read the normalized amount or parse in-memory tool and test inputs."""
+    parsed = getattr(request, 'parsed', None)
+    raw = request.get(field, '')
+    if parsed is not None and raw == parsed.wire.get(field):
+        value = getattr(parsed, field)
+    else:
+        value = amount(str(raw), field, optional)
+    return None if value is None else float(value)
+
+
+def request_date(request, field):
+    """Read the normalized date while supporting caller-constructed requests."""
+    parsed = getattr(request, 'parsed', None)
+    if parsed is not None and request[field] == parsed.wire.get(field):
+        return getattr(parsed, field)
+    return dt.date.fromisoformat(request[field])

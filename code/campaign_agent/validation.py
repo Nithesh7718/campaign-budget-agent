@@ -1,5 +1,6 @@
 """Independent structural and numeric checks, separate from generation."""
 from collections import defaultdict
+from .inputs import request_amount
 from .planning import test_feasibility, project_value
 from .bounds import apply_bounds
 
@@ -148,7 +149,7 @@ def validate(corpus, request, evidence, plan, inspected=None):
             if limit['limit_id'] not in refs:
                 errors.append('Funded ad limit not cited: ' + limit['limit_id'])
     remainder = plan['unallocated_budget_usd']
-    if not number(remainder) or remainder < 0 or abs(total + remainder - float(request['budget_usd'])) > .011:
+    if not number(remainder) or remainder < 0 or abs(total + remainder - request_amount(request, 'budget_usd')) > .011:
         errors.append('Budget does not reconcile to request')
     comparisons = defaultdict(set)
     for row in evidence['comparisons']:
